@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LATAM Q1 2026 — Social Content Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f8f6;color:#1a1a18;min-height:100vh}
+.page{max-width:1000px;margin:0 auto;padding:2rem 1.5rem}
+h1{font-size:20px;font-weight:500;margin-bottom:4px;color:#1a1a18}
+.subtitle{font-size:13px;color:#888780;margin-bottom:1.5rem}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e0ddd5;margin-bottom:1.5rem}
+.tab{padding:8px 16px;font-size:13px;cursor:pointer;border:none;background:transparent;color:#888780;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:400}
+.tab.active{color:#1a1a18;border-bottom-color:#378ADD;font-weight:500}
+.tab:hover:not(.active){color:#1a1a18}
+.panel{display:none}.panel.active{display:block}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.5rem}
+.kpi{background:#f1efe8;border-radius:8px;padding:10px 14px}
+.kpi-label{font-size:11px;color:#888780;margin-bottom:4px}
+.kpi-val{font-size:20px;font-weight:500;color:#1a1a18}
+.kpi-sub{font-size:10px;color:#b4b2a9;margin-top:2px}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
+.ctrl label{font-size:12px;color:#888780}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-size:11px;color:#888780}
+.legend span{display:flex;align-items:center;gap:5px}
+.ldot{width:10px;height:10px;border-radius:2px;display:inline-block}
+.sec-label{font-size:11px;font-weight:500;color:#888780;letter-spacing:.04em;text-transform:uppercase;margin:1.5rem 0 .75rem}
+.charts-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart-card{border:1px solid #e8e5dc;border-radius:12px;padding:12px 14px;background:#fff}
+.chart-title{font-size:11px;font-weight:500;color:#888780;margin-bottom:8px}
+.mtog-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:1rem}
+.mtog{font-size:11px;padding:3px 10px;border-radius:12px;border:1px solid #d3d1c7;cursor:pointer;background:transparent;color:#888780}
+.mtog.on{background:#378ADD;border-color:#378ADD;color:#fff}
+.mtog:hover:not(.on){background:#f1efe8}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}.charts-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>LATAM — Social Content Dashboard</h1>
+  <p class="subtitle">Q1 2026 &nbsp;|&nbsp; Andi &nbsp;·&nbsp; Assets &nbsp;·&nbsp; ReelTalk</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('andi')">Weekly — Andi</button>
+    <button class="tab" onclick="showTab('assets')">Weekly — Assets</button>
+    <button class="tab" onclick="showTab('reeltalk')">Weekly — ReelTalk</button>
+    <button class="tab" onclick="showTab('compare')">Total Comparison</button>
+  </div>
+
+  <div id="panel-andi" class="panel active"></div>
+  <div id="panel-assets" class="panel"></div>
+  <div id="panel-reeltalk" class="panel"></div>
+  <div id="panel-compare" class="panel"></div>
+</div>
+
+<script>
+const WEEKS=['01/05','01/12','01/19','01/26','02/02','02/09','02/16','02/23','03/02','03/09','03/16','03/23'];
+
+const ANDI={
+  posts:[19,19,16,17,19,23,18,20,16,13,21,17],
+  ig_views:[315122,143651.4,93628.2,58391.3,197132.2,91950.1,31959.0,179499.0,67744.1,199655.6,106229.4,49465.4],
+  tt_views:[427407.3,135753.6,427609.3,627856.6,254268.5,107020.9,43610.6,131748.3,56088.1,399007.5,348005.8,130236.5],
+  fb_views:[320866.2,860879.9,718653.1,409137.7,864464.9,333436.4,138593.9,527697.9,296718.8,610319.3,801932.7,424233.7],
+  ig_vir:[40.32,24.76,22.58,25.38,30.10,18.05,17.04,26.28,31.69,22.62,21.78,19.93],
+  tt_vir:[23.61,28.32,24.26,33.71,32.67,24.40,21.28,34.44,28.80,25.61,30.94,30.41],
+  fb_vir:[18.62,19.00,21.20,27.48,29.97,17.82,12.98,20.92,19.09,22.80,31.49,20.17],
+  completion:[40.61,65.33,50.58,63.10,49.02,57.41,38.50,58.10,60.86,46.79,52.99,53.06],
+  seconds:[42086082,136098056,83357472,42730621,144509184,37691943,11831640,62618375,22824131,56452008,120498053,59354166],
+};
+const ASSETS={
+  posts:[12,16,17,18,13,12,17,12,16,17,12,0],
+  ig_views:[320221.6,34547.4,54529.6,134257.3,55132.2,45064.7,67424.8,68862.9,62640.6,269468.3,61327.6,0],
+  tt_views:[795863.3,228112.2,499405.5,1375194.3,75623.6,140342.3,195858.0,131238.0,273082.0,1258977.1,206105.8,0],
+  fb_views:[373428.8,380390.3,215155.6,424132.5,174581.8,111313.3,169119.5,409801.1,177636.3,539361.5,223609.0,0],
+  ig_vir:[59.99,21.29,21.92,34.56,22.33,29.19,37.95,64.83,30.15,26.35,37.65,0],
+  tt_vir:[34.14,26.28,35.67,36.69,18.36,32.11,45.22,70.62,46.42,33.12,34.13,0],
+  fb_vir:[35.45,29.14,33.73,42.81,35.67,36.47,53.87,39.01,28.32,28.56,38.46,0],
+  completion:[33.02,32.16,30.80,34.67,19.47,26.49,34.18,28.42,27.34,24.43,27.20,0],
+  seconds:[148234793,133872616,45962942,181702402,63401632,24676119,70163187,51682679,55280602,123130748,76687106,0],
+};
+const REELTALK={
+  posts:[2,2,0,0,2,0,0,0,2,0,0,0],
+  ig_views:[36798,21224.5,0,0,32123.5,0,0,0,19199.5,0,0,0],
+  tt_views:[29747,25342,0,0,31965,0,0,0,19089.5,0,0,0],
+  fb_views:[63139,46729.5,0,0,105261,0,0,0,50299,0,0,0],
+  ig_vir:[5.69,3.13,0,0,17.38,0,0,0,9.79,0,0,0],
+  tt_vir:[6.80,2.64,0,0,8.32,0,0,0,6.00,0,0,0],
+  fb_vir:[3.56,2.96,0,0,16.14,0,0,0,5.07,0,0,0],
+  completion:[6.34,3.84,0,0,20.39,0,0,0,8.35,0,0,0],
+  seconds:[510842,187277,0,0,2630882,0,0,0,486297,0,0,0],
+};
+
+const COLORS={Andi:'#378ADD',Assets:'#1D9E75',ReelTalk:'#D85A30'};
+let charts={};
+
+function fmtK(v){if(v==null||isNaN(v))return'—';if(Math.abs(v)>=1e6)return(v/1e6).toFixed(1)+'M';if(Math.abs(v)>=1000)return(v/1000).toFixed(0)+'K';return v.toFixed(0);}
+function fmtPct(v){return v==null?'—':v.toFixed(1)+'%';}
+function fmtSec(v){return v==null?'—':(v/1e6).toFixed(1)+'M';}
+function avg(arr){const f=arr.filter(v=>v>0);return f.length?f.reduce((a,b)=>a+b,0)/f.length:0;}
+function sum(arr){return arr.reduce((a,b)=>a+b,0);}
+
+function kpiHtml(cards){
+  return`<div class="kpis">${cards.map(c=>`<div class="kpi"><div class="kpi-label">${c.label}</div><div class="kpi-val">${c.val}</div><div class="kpi-sub">${c.sub||''}</div></div>`).join('')}</div>`;
+}
+
+const METRIC_DEFS=[
+  {key:'ig_views',label:'IG avg views',fmt:fmtK},
+  {key:'tt_views',label:'TT avg views',fmt:fmtK},
+  {key:'fb_views',label:'FB avg views',fmt:fmtK},
+  {key:'ig_vir',label:'IG virality',fmt:v=>v.toFixed(1)},
+  {key:'tt_vir',label:'TT virality',fmt:v=>v.toFixed(1)},
+  {key:'fb_vir',label:'FB virality',fmt:v=>v.toFixed(1)},
+  {key:'completion',label:'FB completion %',fmt:v=>v.toFixed(1)+'%'},
+  {key:'seconds',label:'FB seconds viewed',fmt:fmtSec},
+];
+
+function buildWeeklyPanel(panelId,name,data,color){
+  const el=document.getElementById(panelId);
+  const totalPosts=sum(data.posts);
+  const avgIG=avg(data.ig_views),avgTT=avg(data.tt_views),avgComp=avg(data.completion);
+  el.innerHTML=`
+    ${kpiHtml([
+      {label:'Q1 total posts',val:totalPosts,sub:'all weeks'},
+      {label:'IG avg views',val:fmtK(avgIG),sub:'active weeks avg'},
+      {label:'TT avg views',val:fmtK(avgTT),sub:'active weeks avg'},
+      {label:'FB completion rate',val:fmtPct(avgComp),sub:'FB avg'},
+    ])}
+    <div class="mtog-row" id="mtog-${panelId}"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:11px;color:#888780">
+      <span style="display:inline-block;width:12px;height:2px;background:${color}"></span>${name}
+      &nbsp;<span style="display:inline-block;width:12px;height:2px;background:#ccc"></span>Post count (right axis)
+    </div>
+    <div style="position:relative;height:260px;margin-bottom:1.5rem"><canvas id="chart-${panelId}-main"></canvas></div>
+    <div class="sec-label">Views — 三平台比較</div>
+    <div style="position:relative;height:200px;margin-bottom:1.5rem"><canvas id="chart-${panelId}-views"></canvas></div>
+    <div class="sec-label">Virality Score — 三平台比較</div>
+    <div style="position:relative;height:200px"><canvas id="chart-${panelId}-vir"></canvas></div>
+  `;
+  const metogEl=document.getElementById(`mtog-${panelId}`);
+  metogEl.innerHTML=METRIC_DEFS.map(m=>`<button class="mtog${m.key==='ig_views'?' on':''}" data-panel="${panelId}" data-name="${name}" data-key="${m.key}">${m.label}</button>`).join('');
+  metogEl.addEventListener('click',e=>{
+    const btn=e.target.closest('.mtog'); if(!btn)return;
+    metogEl.querySelectorAll('.mtog').forEach(b=>{b.classList.remove('on');b.style.background='';b.style.color='';b.style.borderColor='';});
+    btn.classList.add('on'); btn.style.background='#378ADD'; btn.style.color='#fff'; btn.style.borderColor='#378ADD';
+    renderWeeklyMain(panelId,name,data,color,btn.dataset.key);
+  });
+  renderWeeklyMain(panelId,name,data,color,'ig_views');
+  renderViewsChart(panelId,data);
+  renderVirChart(panelId,data);
+}
+
+function renderWeeklyMain(panelId,name,data,color,metricKey){
+  const def=METRIC_DEFS.find(m=>m.key===metricKey);
+  const cid=`chart-${panelId}-main`;
+  if(charts[cid])charts[cid].destroy();
+  charts[cid]=new Chart(document.getElementById(cid),{
+    type:'line',
+    data:{labels:WEEKS,datasets:[
+      {label:name,data:data[metricKey],borderColor:color,backgroundColor:color+'22',tension:0.3,pointRadius:4,borderWidth:2,yAxisID:'y'},
+      {label:'Posts',data:data.posts,borderColor:'#ccc',borderDash:[4,3],backgroundColor:'transparent',tension:0.3,pointRadius:3,borderWidth:1.5,yAxisID:'y2'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+(ctx.datasetIndex===0?def.fmt(ctx.parsed.y):ctx.parsed.y)}}},
+      scales:{x:{ticks:{font:{size:10},maxRotation:45,autoSkip:false}},
+        y:{ticks:{font:{size:10},callback:v=>def.fmt(v)},title:{display:true,text:def.label,font:{size:9},color:'#888780'}},
+        y2:{position:'right',ticks:{font:{size:10}},grid:{drawOnChartArea:false},title:{display:true,text:'posts',font:{size:9},color:'#888780'}}}}
+  });
+}
+
+function renderViewsChart(panelId,data){
+  const cid=`chart-${panelId}-views`;
+  if(charts[cid])charts[cid].destroy();
+  charts[cid]=new Chart(document.getElementById(cid),{
+    type:'bar',
+    data:{labels:WEEKS,datasets:[
+      {label:'IG',data:data.ig_views,backgroundColor:'#378ADD88',borderColor:'#378ADD',borderWidth:1},
+      {label:'TT',data:data.tt_views,backgroundColor:'#1D9E7588',borderColor:'#1D9E75',borderWidth:1},
+      {label:'FB',data:data.fb_views,backgroundColor:'#BA751788',borderColor:'#BA7517',borderWidth:1},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{font:{size:10},boxWidth:8,padding:8}}},
+      scales:{x:{ticks:{font:{size:10},maxRotation:45,autoSkip:false}},y:{ticks:{font:{size:10},callback:v=>fmtK(v)}}}}
+  });
+}
+
+function renderVirChart(panelId,data){
+  const cid=`chart-${panelId}-vir`;
+  if(charts[cid])charts[cid].destroy();
+  charts[cid]=new Chart(document.getElementById(cid),{
+    type:'line',
+    data:{labels:WEEKS,datasets:[
+      {label:'IG',data:data.ig_vir,borderColor:'#378ADD',borderDash:[],backgroundColor:'transparent',tension:0.3,pointRadius:3,borderWidth:2},
+      {label:'TT',data:data.tt_vir,borderColor:'#1D9E75',borderDash:[5,3],backgroundColor:'transparent',tension:0.3,pointRadius:3,borderWidth:2},
+      {label:'FB',data:data.fb_vir,borderColor:'#BA7517',borderDash:[2,4],backgroundColor:'transparent',tension:0.3,pointRadius:3,borderWidth:2},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{font:{size:10},boxWidth:8,padding:8}}},
+      scales:{x:{ticks:{font:{size:10},maxRotation:45,autoSkip:false}},y:{ticks:{font:{size:10},callback:v=>v.toFixed(1)}}}}
+  });
+}
+
+function buildComparePanel(){
+  const el=document.getElementById('panel-compare');
+  el.innerHTML=`
+    <div class="legend" style="margin-bottom:1rem">
+      <span><span class="ldot" style="background:#378ADD"></span>Andi</span>
+      <span><span class="ldot" style="background:#1D9E75"></span>Assets</span>
+      <span><span class="ldot" style="background:#D85A30"></span>ReelTalk</span>
+    </div>
+    <div class="mtog-row" id="mtog-compare"></div>
+    <div style="position:relative;height:280px;margin-bottom:2rem"><canvas id="chart-cmp-main"></canvas></div>
+    <div class="sec-label">每週發文數</div>
+    <div style="position:relative;height:200px;margin-bottom:2rem"><canvas id="chart-cmp-posts"></canvas></div>
+    <div class="sec-label">三平台 views 分佈（全期）</div>
+    <div class="charts-2" style="margin-bottom:1.5rem">
+      <div class="chart-card"><div class="chart-title">IG views</div><div style="position:relative;height:180px"><canvas id="chart-cmp-ig"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">TT views</div><div style="position:relative;height:180px"><canvas id="chart-cmp-tt"></canvas></div></div>
+    </div>
+    <div class="charts-2">
+      <div class="chart-card"><div class="chart-title">FB views</div><div style="position:relative;height:180px"><canvas id="chart-cmp-fb"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">FB completion rate</div><div style="position:relative;height:180px"><canvas id="chart-cmp-comp"></canvas></div></div>
+    </div>
+  `;
+  const metogEl=document.getElementById('mtog-compare');
+  metogEl.innerHTML=METRIC_DEFS.map(m=>`<button class="mtog${m.key==='ig_views'?' on':''}" data-key="${m.key}">${m.label}</button>`).join('');
+  metogEl.addEventListener('click',e=>{
+    const btn=e.target.closest('.mtog'); if(!btn)return;
+    metogEl.querySelectorAll('.mtog').forEach(b=>{b.classList.remove('on');b.style.background='';b.style.color='';b.style.borderColor='';});
+    btn.classList.add('on'); btn.style.background='#378ADD'; btn.style.color='#fff'; btn.style.borderColor='#378ADD';
+    renderCmpMain(btn.dataset.key);
+  });
+  renderCmpMain('ig_views');
+  renderCmpPosts();
+  renderCmpSmall('chart-cmp-ig','ig_views',fmtK);
+  renderCmpSmall('chart-cmp-tt','tt_views',fmtK);
+  renderCmpSmall('chart-cmp-fb','fb_views',fmtK);
+  renderCmpSmall('chart-cmp-comp','completion',v=>v.toFixed(1)+'%');
+}
+
+function renderCmpMain(key){
+  const def=METRIC_DEFS.find(m=>m.key===key)||{label:key,fmt:v=>v.toFixed(1)};
+  const cid='chart-cmp-main';
+  if(charts[cid])charts[cid].destroy();
+  charts[cid]=new Chart(document.getElementById(cid),{
+    type:'line',
+    data:{labels:WEEKS,datasets:[
+      {label:'Andi',data:ANDI[key],borderColor:'#378ADD',backgroundColor:'transparent',tension:0.3,pointRadius:4,borderWidth:2,borderDash:[]},
+      {label:'Assets',data:ASSETS[key],borderColor:'#1D9E75',backgroundColor:'transparent',tension:0.3,pointRadius:4,borderWidth:2,borderDash:[6,3]},
+      {label:'ReelTalk',data:REELTALK[key],borderColor:'#D85A30',backgroundColor:'transparent',tension:0.3,pointRadius:4,borderWidth:2,borderDash:[2,4]},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${def.fmt(ctx.parsed.y)}`}}},
+      scales:{x:{ticks:{font:{size:10},maxRotation:45,autoSkip:false}},y:{ticks:{font:{size:10},callback:v=>def.fmt(v)}}}}
+  });
+}
+
+function renderCmpPosts(){
+  const cid='chart-cmp-posts';
+  if(charts[cid])charts[cid].destroy();
+  charts[cid]=new Chart(document.getElementById(cid),{
+    type:'bar',
+    data:{labels:WEEKS,datasets:[
+      {label:'Andi',data:ANDI.posts,backgroundColor:'#378ADD99',borderColor:'#378ADD',borderWidth:1,stack:'s'},
+      {label:'Assets',data:ASSETS.posts,backgroundColor:'#1D9E7599',borderColor:'#1D9E75',borderWidth:1,stack:'s'},
+      {label:'ReelTalk',data:REELTALK.posts,backgroundColor:'#D85A3099',borderColor:'#D85A30',borderWidth:1,stack:'s'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{font:{size:10},boxWidth:8,padding:8}}},
+      scales:{x:{stacked:true,ticks:{font:{size:10},maxRotation:45,autoSkip:false}},y:{stacked:true,ticks:{font:{size:10}}}}}
+  });
+}
+
+function renderCmpSmall(cid,key,fmt){
+  if(charts[cid])charts[cid].destroy();
+  charts[cid]=new Chart(document.getElementById(cid),{
+    type:'bar',
+    data:{labels:WEEKS,datasets:[
+      {label:'Andi',data:ANDI[key],backgroundColor:'#378ADD88',borderColor:'#378ADD',borderWidth:1},
+      {label:'Assets',data:ASSETS[key],backgroundColor:'#1D9E7588',borderColor:'#1D9E75',borderWidth:1},
+      {label:'ReelTalk',data:REELTALK[key],backgroundColor:'#D85A3088',borderColor:'#D85A30',borderWidth:1},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:false}},y:{ticks:{font:{size:9},callback:v=>fmt(v)}}}}
+  });
+}
+
+function showTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`[onclick="showTab('${id}')"]`).classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+}
+
+buildWeeklyPanel('panel-andi','Andi',ANDI,'#378ADD');
+buildWeeklyPanel('panel-assets','Assets',ASSETS,'#1D9E75');
+buildWeeklyPanel('panel-reeltalk','ReelTalk',REELTALK,'#D85A30');
+buildComparePanel();
+</script>
+</body>
+</html>
